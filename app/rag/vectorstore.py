@@ -1,7 +1,7 @@
 
+
 import time
 from pinecone import Pinecone, ServerlessSpec
-from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_pinecone import PineconeVectorStore
 from app.core.config import get_settings
 
@@ -18,19 +18,25 @@ EMBEDDING_DIMENSIONS = {
 
 def get_embedding_dimension(model_name=None):
     name = (model_name or settings.embedding_model).strip().lower()
+
     if name not in EMBEDDING_DIMENSIONS:
         raise ValueError(f"Unsupported embedding model: {name}")
+
     return EMBEDDING_DIMENSIONS[name]
 
 
 def get_embeddings():
     global _embeddings
+
     if _embeddings is None:
+        from langchain_huggingface import HuggingFaceEmbeddings
+
         _embeddings = HuggingFaceEmbeddings(
             model_name=settings.embedding_model,
             model_kwargs={"device": "cpu"},
             encode_kwargs={"normalize_embeddings": True},
         )
+
     return _embeddings
 
 
@@ -49,10 +55,8 @@ def ensure_index():
         if current_dimension != desired_dimension:
             raise RuntimeError(
                 f"Existing Pinecone index has dimension {current_dimension}; "
-                f"expected {desired_dimension}. Create a new index named "
-                f"{settings.pinecone_index_name}-384 and update .env."
+                f"expected {desired_dimension}."
             )
-
     else:
         pc.create_index(
             name=settings.pinecone_index_name,
@@ -69,12 +73,14 @@ def ensure_index():
 
 def get_vectorstore():
     global _vectorstore
+
     if _vectorstore is None:
         _vectorstore = PineconeVectorStore(
             index=ensure_index(),
             embedding=get_embeddings(),
             namespace=settings.pinecone_namespace,
         )
+
     return _vectorstore
 
 
